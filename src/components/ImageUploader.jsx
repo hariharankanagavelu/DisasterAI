@@ -44,8 +44,8 @@ export default function ImageUploader({
       setLocalValidationError('Unsupported format. Please upload JPG, JPEG, PNG, or WebP.');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setLocalValidationError('File exceeds 10 MB limit.');
+    if (file.size >= 10 * 1024 * 1024) {
+      setLocalValidationError('File must be less than 10 MB.');
       return;
     }
 
@@ -79,7 +79,7 @@ export default function ImageUploader({
         <div>
           <h2 className="text-base font-semibold text-white">Disaster Imagery Upload</h2>
           <p className="text-xs text-slate-400">
-            Supports Satellite, UAV/Drone, or Ground imagery (JPG, JPEG, PNG, WebP · max 10 MB)
+            Supports Satellite, UAV/Drone, or Ground imagery (JPG, JPEG, PNG, WebP · less than 10 MB)
           </p>
         </div>
         {previewUrl && boxesToRender.length > 0 && (
