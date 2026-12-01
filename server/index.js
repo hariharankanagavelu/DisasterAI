@@ -1,4 +1,5 @@
 
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
@@ -51,17 +52,26 @@ app.use(
 // JSON body parser
 app.use(express.json({ limit: '5mb' }));
 
-// Root endpoint
-app.get('/', (_req, res) => {
-  res.json({
-    name: 'DisasterAI Backend Server',
-    status: 'running',
-    healthCheck: '/api/health',
-  });
-});
-
 // API routes
 app.use('/api', apiRoutes);
+
+// Serve built frontend (dist/) in production when available
+const DIST_DIR = path.resolve(__dirname, '../dist');
+if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+  app.use(express.static(DIST_DIR));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(DIST_DIR, 'index.html'));
+  });
+} else {
+  app.get('/', (_req, res) => {
+    res.json({
+      name: 'DisasterAI Backend Server',
+      status: 'running',
+      healthCheck: '/api/health',
+    });
+  });
+}
 
 // Handle unknown endpoints
 app.use((_req, _res, next) => {
