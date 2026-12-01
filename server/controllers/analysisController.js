@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { getGeminiConfigStatus } from '../services/geminiService.js';
+import { getGeminiConfigStatus, verifyGeminiConnectivity } from '../services/geminiService.js';
 import { fetchNearbyGeospatialContext } from '../services/overpassService.js';
 import { readImageAsBase64AndExif, safeRemoveFile } from '../utils/fileHandler.js';
 import { AppError, parseOptionalCoordinates } from '../utils/validation.js';
@@ -28,14 +28,22 @@ function saveAnalysis(id, record) {
   analysisStore.set(id, record);
 }
 
-export function getHealth(_req, res) {
-  const gemini = getGeminiConfigStatus();
+export async function getHealth(req, res) {
+  const shouldVerify =
+    process.env.NODE_ENV !== 'test' || req.query?.verify === 'true';
+  const gemini = shouldVerify
+    ? await verifyGeminiConnectivity()
+    : { ...getGeminiConfigStatus(), verified: null };
+
   res.json({
     status: 'ok',
     service: 'DisasterAI Backend API',
     timestamp: new Date().toISOString(),
     geminiConfigured: gemini.configured,
+    geminiVerified: gemini.verified,
     geminiModel: gemini.model,
+    ...(gemini.errorCode ? { geminiErrorCode: gemini.errorCode } : {}),
+    ...(gemini.message ? { geminiMessage: gemini.message } : {}),
     storedAnalysesCount: analysisStore.size,
     endpoints: [
       'GET /api/health',

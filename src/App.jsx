@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopNav from './components/TopNav';
 import OverviewPage from './pages/OverviewPage';
 import ImageAnalysisPage from './pages/ImageAnalysisPage';
-import DisasterMapPage from './pages/DisasterMapPage';
 import AiAgentsPage from './pages/AiAgentsPage';
 import EmergencyResponsePage from './pages/EmergencyResponsePage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 import { useDisasterWorkspace } from './hooks/useDisasterWorkspace';
+
+const DisasterMapPage = lazy(() => import('./pages/DisasterMapPage'));
 
 export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -138,6 +139,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen bg-[#040914] text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-cyan-500 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         activePage={activePage}
         onSelectPage={setActivePage}
@@ -157,7 +164,21 @@ export default function App() {
           currentAnalysis={currentAnalysis}
         />
 
-        <main className="flex-1 p-4 lg:p-6">{renderPage()}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 lg:p-6 focus:outline-none">
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex min-h-[300px] items-center justify-center rounded-2xl border border-slate-800 bg-[#081329] text-sm text-slate-300"
+              >
+                Loading workspace view...
+              </div>
+            }
+          >
+            {renderPage()}
+          </Suspense>
+        </main>
       </div>
     </div>
   );

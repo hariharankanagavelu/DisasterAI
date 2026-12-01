@@ -102,8 +102,11 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-// Start server
-app.listen(PORT, () => {
+export { app };
+
+// Start server only when not running under test
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
   const hasKey = Boolean(
     process.env.GEMINI_API_KEY?.trim() &&
       process.env.GEMINI_API_KEY.trim() !==
@@ -125,4 +128,5 @@ app.listen(PORT, () => {
       process.env.GEMINI_MODEL || 'gemini-2.5-flash (fallback)'
     }`
   );
-});
+  });
+}

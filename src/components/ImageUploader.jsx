@@ -97,6 +97,7 @@ export default function ImageUploader({
 
       {/* Dropzone / Preview */}
       {!previewUrl ? (
+        <>
         <div
           role="button"
           tabIndex={0}
@@ -124,15 +125,16 @@ export default function ImageUploader({
           <p className="mt-1 text-xs text-slate-400">
             EXIF GPS metadata will be automatically checked if embedded in JPEG imagery
           </p>
-          <input
-            ref={inputRef}
-            type="file"
-            aria-label="Select disaster image file"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-            className="hidden"
-          />
         </div>
+        <input
+          ref={inputRef}
+          type="file"
+          aria-label="Select disaster image file"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+          onChange={(e) => handleFile(e.target.files?.[0])}
+          className="hidden"
+        />
+        </>
       ) : (
         <div className="space-y-3">
           <div className="relative overflow-hidden rounded-xl border border-slate-700/80 bg-[#040914]">

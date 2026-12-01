@@ -9,10 +9,74 @@ const MAX_TRANSIENT_RETRIES = 1;
 export function getGeminiConfigStatus() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const configured = Boolean(apiKey && apiKey !== 'your_gemini_api_key_here');
+  const rawModel = process.env.GEMINI_MODEL?.trim() || '';
+  const model = rawModel.replace(/^GEMINI_MODEL=/i, '').trim() || 'gemini-3.8-flash';
   return {
     configured,
-    model: process.env.GEMINI_MODEL?.trim() || 'GEMINI_MODEL=gemini-3.8-flash',
+    model,
   };
+}
+
+function classifyGeminiError(error) {
+  const status = error?.status || error?.statusCode;
+  const msg = String(error?.message || '').toLowerCase();
+
+  if (error?.code === 'GEMINI_TIMEOUT' || msg.includes('timeout')) {
+    return { code: 'GEMINI_TIMEOUT', message: 'Gemini API request timed out.' };
+  }
+  if (status === 401 || status === 403 || msg.includes('api key') || msg.includes('api_key_invalid') || msg.includes('permission')) {
+    return { code: 'GEMINI_INVALID_API_KEY', message: 'Gemini API key is invalid or unauthorized.' };
+  }
+  if (status === 404 || msg.includes('not found') || msg.includes('not_found')) {
+    return { code: 'GEMINI_MODEL_NOT_FOUND', message: 'Configured Gemini model was not found.' };
+  }
+  if (status === 429 || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('rate limit')) {
+    return { code: 'GEMINI_QUOTA_EXCEEDED', message: 'Gemini API quota exceeded.' };
+  }
+  if (status === 503 || status === 504 || msg.includes('unavailable') || msg.includes('fetch failed')) {
+    return { code: 'GEMINI_UNAVAILABLE', message: 'Gemini API service is temporarily unavailable.' };
+  }
+  return { code: 'GEMINI_ERROR', message: 'Gemini API connectivity check failed.' };
+}
+
+export async function verifyGeminiConnectivity() {
+  const { configured, model } = getGeminiConfigStatus();
+  if (!configured) {
+    return {
+      configured: false,
+      verified: false,
+      model,
+      errorCode: 'GEMINI_API_KEY_MISSING',
+      message: 'GEMINI_API_KEY is not configured in server/.env.',
+    };
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY.trim() });
+    await withTimeout(
+      ai.models.generateContent({
+        model,
+        contents: 'Reply with OK.',
+        config: { maxOutputTokens: 8, temperature: 0 },
+      }),
+      8000,
+      'HealthCheck'
+    );
+    return {
+      configured: true,
+      verified: true,
+      model,
+    };
+  } catch (error) {
+    const classified = classifyGeminiError(error);
+    return {
+      configured: true,
+      verified: false,
+      model,
+      errorCode: classified.code,
+      message: classified.message,
+    };
+  }
 }
 
 function getClient() {
